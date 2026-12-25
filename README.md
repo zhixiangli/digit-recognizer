@@ -3,6 +3,7 @@
 [![CI](https://github.com/zhixiangli/digit-recognizer/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/zhixiangli/digit-recognizer/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-green.svg)](LICENSE)
 [![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue.svg)](https://www.python.org/downloads/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/zhixiangli/digit-recognizer/blob/master/notebooks/quickstart.ipynb)
 
 `digit-recognizer` is an Apache-2.0 Python and PyTorch educational convolutional neural network (CNN) for MNIST digit recognition that trains on either public MNIST IDX files or Kaggle Digit Recognizer CSVs, with CPU-only `uv` installs on Linux and Windows and no `torchvision` dependency.
 
@@ -46,6 +47,12 @@ Omitting positional arguments uses `./train.csv`, `./test.csv`, and `./result.cs
 
 Predictions are written before saving `training_curve.png`, so plotting never blocks CSV output.
 
+### Option C: Google Colab
+
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/zhixiangli/digit-recognizer/blob/master/notebooks/quickstart.ipynb)
+
+Open [notebooks/quickstart.ipynb](notebooks/quickstart.ipynb) to clone the repository, download the public MNIST IDX archives, train `DigitCNN` with a 10% validation split, evaluate test accuracy, save and reload a checkpoint, and plot training curves with sample predictions. The notebook defaults to 20 epochs when CUDA is available and 5 epochs on CPU (change `EPOCHS = 20` to match the CLI baseline).
+
 ### Expected Output
 
 ```text
@@ -87,7 +94,7 @@ The table below matches `uv run digit-recognizer --help` (defined in [cnn.py](cn
 | `--epochs EPOCHS` | Option | `20` | Number of training epochs (must be `>= 1`). |
 | `--batch-size BATCH_SIZE` | Option | `64` | Mini-batch size (must be `>= 1`). |
 | `--lr LR` | Option | `0.001` | Adam learning rate (must be finite and `> 0`). |
-| `--val-split VAL_SPLIT` | Option | `0.1` | Fraction of training data held out for validation in `[0, 1)`. |
+| `--val-split`, `--validation-split VAL_SPLIT` | Option | `0.1` | Fraction of training data held out for validation in `[0, 1)`. |
 | `--seed SEED` | Option | `1337` | Random seed. |
 | `--save-model SAVE_MODEL` | Option | `None` | Optional output path to save model `state_dict` (`.pt`). |
 | `--plot-path PLOT_PATH` | Option | `training_curve.png` | Output path for the training curve PNG (empty string disables plotting). |
@@ -110,22 +117,49 @@ The table below matches `uv run digit-recognizer --help` (defined in [cnn.py](cn
 
 ## Metrics
 
-Wave 1 ships the CPU PyTorch migration, CLI, and offline synthetic smoke tests (`tests/test_cnn.py`). No full-MNIST training benchmark has been run yet, and no accuracy figure is claimed here.
+Measured single-run MNIST baseline recorded on 2026-12-25 with the default 20-epoch schedule, a 10% validation split, and random affine augmentation enabled.
 
-Once a full training run completes, this section will be updated with a plain-Markdown metrics table (measured MNIST validation and test accuracy, runtime, hardware details, and exact command) alongside the saved loss/accuracy curve (`training_curve.png`).
+| Metric | Value |
+| --- | --- |
+| Dataset split | 54,000 train / 6,000 validation / 10,000 test (`--validation-split 0.1`, seed `1337`) |
+| Final training (epoch 20/20) | `97.31%` accuracy (`0.9731`), loss `0.0917` (augmented, dropout `0.25`) |
+| Final validation (epoch 20/20) | `99.02%` accuracy (`0.9902`), loss `0.0338` |
+| Best validation accuracy (epoch 11/20) | `99.27%` accuracy (`0.9927`), loss `0.0340` |
+| Lowest validation loss (epoch 17/20) | `99.13%` accuracy (`0.9913`), loss `0.0279` |
+| MNIST test (epoch 20/20 checkpoint) | `99.08%` accuracy (`0.9908`), loss `0.0268` |
+| Wall-clock runtime | 7m 16s (436s, including initial MNIST IDX download) |
+| Saved checkpoint size | 856 KiB (876,541 bytes, CPU `state_dict`) |
+| Hardware and threads | AMD EPYC 7B13, Linux `x86_64`, capped to 3 CPU threads |
+| Software | Python `3.14.10` (free-threading build), `torch 2.16.0+cpu` |
+
+`cnn.py` evaluates and saves the final epoch 20/20 weights rather than the best-validation epoch. Downloaded MNIST archives, `.pt` checkpoints, and `training_curve.png` plots are generated locally and are not committed to this repository.
+
+Exact command (after `uv sync --locked`; the measured run also set `PYTHONUNBUFFERED=1` and passed temporary local directories to `--data-dir`, `--save-model`, and `--plot-path`):
+
+```bash
+OMP_NUM_THREADS=3 MKL_NUM_THREADS=3 OPENBLAS_NUM_THREADS=3 NUMEXPR_NUM_THREADS=3 \
+  uv run --no-sync digit-recognizer \
+    --dataset mnist \
+    --validation-split 0.1 \
+    --epochs 20 \
+    --batch-size 64 \
+    --lr 0.001 \
+    --seed 1337 \
+    --data-dir ./data \
+    --save-model ./digit_cnn_mnist.pt \
+    --plot-path ./training_curve.png
+```
 
 ### Planned (Not Yet Shipped)
 
-- Trained MNIST baseline metrics and saved loss/accuracy curve.
-- Google Colab quick-start notebook.
-- Multi-output ONNX export and static browser-based CNN feature-map visualizer via ONNX Runtime Web.
+- Multi-output ONNX export and a static browser-based CNN feature-map visualizer via ONNX Runtime Web.
 
 ## When NOT to Use
 
 - **Production OCR or multi-digit, real-world photos:** `DigitCNN` accepts only single, centered `28×28` grayscale digits (`0–9`). It does not handle segmentation, deskewing, color channels, or variable image sizes.
 - **Competition leaderboard optimization:** This is a single 216,250-parameter educational baseline without ensembling, test-time augmentation, hyperparameter search, or learning-rate scheduling.
 - **Out-of-the-box GPU or Apple Silicon MPS training:** `uv.lock` installs CPU-only PyTorch on Linux and Windows, and `cnn.py` only checks `torch.cuda.is_available()` before falling back to `cpu` (no automatic `mps` selection or `--device` flag).
-- **Pretrained weights or interactive browser use today:** Pretrained checkpoints, the Colab notebook, and the ONNX browser demo are planned and not included yet.
+- **Pretrained weights or interactive browser use today:** Pretrained `.pt` checkpoints are not committed to the repository, and the ONNX browser demo is not included yet.
 
 ## FAQ
 
