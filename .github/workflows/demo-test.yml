@@ -1,0 +1,81 @@
+name: Demo Tests
+
+on:
+  push:
+    branches:
+      - master
+      - main
+    paths:
+      - "web/**"
+      - "scripts/export_onnx.py"
+      - "tests/test_demo_export.py"
+      - "cnn.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/demo-test.yml"
+      - ".github/workflows/pages.yml"
+  pull_request:
+    paths:
+      - "web/**"
+      - "scripts/export_onnx.py"
+      - "tests/test_demo_export.py"
+      - "cnn.py"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/demo-test.yml"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  demo-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Install SVG renderer
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends librsvg2-bin fonts-dejavu-core
+
+      - name: Install project dependencies
+        run: uv sync --locked
+
+      - name: Run ONNX export, parity, SEO, and JS unit tests
+        env:
+          REQUIRE_ONNX_TESTS: "1"
+          REQUIRE_DEMO_NODE_TESTS: "1"
+          OMP_NUM_THREADS: "2"
+        run: |
+          uv run --no-sync --with onnx --with onnxscript --with onnxruntime \
+            pytest tests/test_demo_export.py -v
+
+      - name: Render and verify OpenGraph PNG
+        run: |
+          rsvg-convert -w 1280 -h 640 web/og.svg -o "$RUNNER_TEMP/og.png"
+          python3 -c '
+          import os, struct, pathlib
+          data = pathlib.Path(os.environ["RUNNER_TEMP"], "og.png").read_bytes()
+          assert data[:8] == b"\x89PNG\r\n\x1a\n", "Invalid PNG signature"
+          w, h = struct.unpack(">II", data[16:24])
+          assert (w, h) == (1280, 640), f"Expected 1280x640, got {w}x{h}"
+          print(f"Verified og.png: {w}x{h}, {len(data)} bytes")
+          '
