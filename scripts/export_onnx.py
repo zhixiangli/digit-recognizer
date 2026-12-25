@@ -154,6 +154,7 @@ def export_model(
             raise ValueError(
                 f"Exported ONNX model is {size_bytes} bytes, exceeding limit of {max_bytes} bytes."
             )
+        os.chmod(tmp_path, 0o644)
         os.replace(tmp_path, out)
         Path(f"{out}.data").unlink(missing_ok=True)
     except Exception:
