@@ -1,0 +1,18 @@
+# digit-recognizer
+
+> Interactive browser CNN feature-map visualizer and minimal CPU-only PyTorch MNIST digit recognizer (216,250 parameters) running locally via ONNX Runtime Web.
+
+## Links
+
+- Live demo: https://zhixiangli.github.io/digit-recognizer/
+- Repository & README: https://github.com/zhixiangli/digit-recognizer
+- Contributing guide: https://github.com/zhixiangli/digit-recognizer/blob/master/CONTRIBUTING.md
+- License (Apache-2.0): https://github.com/zhixiangli/digit-recognizer/blob/master/LICENSE
+- Model & CLI (`cnn.py`): https://github.com/zhixiangli/digit-recognizer/blob/master/cnn.py
+- Multi-output ONNX exporter (`scripts/export_onnx.py`): https://github.com/zhixiangli/digit-recognizer/blob/master/scripts/export_onnx.py
+
+## Demo Overview
+
+- Draw a single digit (`0`-`9`) or pick a sample stroke; preprocessing converts the canvas to a `28x28` `[0, 1]` float32 tensor with optional MNIST-style 20x20 bounding-box fit and center-of-mass centering.
+- A single-file multi-output ONNX model (`<= 1 MiB`) runs client-side in WebAssembly via ONNX Runtime Web (`logits` plus post-ReLU `conv1`, `conv2`, `conv3`, and `conv4` feature maps: `16x26x26`, `16x24x24`, `32x10x10`, `32x8x8`). No strokes are sent to a server.
+- Code is licensed under Apache-2.0. The MNIST dataset is attributed to Yann LeCun, Corinna Cortes, and Christopher J.C. Burges under CC BY-SA 3.0.

@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Digit Recognizer — Browser CNN Feature-Map Visualizer</title>
+    <meta
+      name="description"
+      content="Draw a digit (0-9) and inspect live softmax probabilities and Conv1-Conv4 feature maps from a 216K-param PyTorch CNN running via ONNX Runtime Web."
+    />
+    <link rel="canonical" href="https://zhixiangli.github.io/digit-recognizer/" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+
+    <meta property="og:title" content="Digit Recognizer — Browser CNN Feature-Map Visualizer" />
+    <meta
+      property="og:description"
+      content="Draw a digit (0-9) and inspect live softmax probabilities and Conv1-Conv4 feature maps from a 216K-param PyTorch CNN running via ONNX Runtime Web."
+    />
+    <meta property="og:image" content="https://zhixiangli.github.io/digit-recognizer/og.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="Digit Recognizer interactive browser CNN visualizer showing a drawn digit, Conv1-Conv4 feature maps, and probability bars."
+    />
+    <meta property="og:url" content="https://zhixiangli.github.io/digit-recognizer/" />
+    <meta property="og:type" content="website" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Digit Recognizer — Browser CNN Feature-Map Visualizer" />
+    <meta
+      name="twitter:description"
+      content="Draw a digit (0-9) and inspect live softmax probabilities and Conv1-Conv4 feature maps from a 216K-param PyTorch CNN running via ONNX Runtime Web."
+    />
+    <meta name="twitter:image" content="https://zhixiangli.github.io/digit-recognizer/og.png" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "SoftwareSourceCode",
+            "name": "digit-recognizer",
+            "description": "Minimal PyTorch CNN for MNIST digit recognition with multi-output ONNX export and a browser-based feature-map visualizer.",
+            "codeRepository": "https://github.com/zhixiangli/digit-recognizer",
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "programmingLanguage": ["Python", "JavaScript", "HTML", "CSS"],
+            "runtimePlatform": "PyTorch (CPU) and ONNX Runtime Web (WebAssembly)",
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            }
+          },
+          {
+            "@type": "WebApplication",
+            "name": "Digit Recognizer — Browser CNN Feature-Map Visualizer",
+            "url": "https://zhixiangli.github.io/digit-recognizer/",
+            "applicationCategory": "EducationalApplication",
+            "operatingSystem": "Any (Web Browser)",
+            "isAccessibleForFree": true,
+            "license": "https://www.apache.org/licenses/LICENSE-2.0",
+            "author": {
+              "@type": "Person",
+              "name": "Zhixiang Li",
+              "url": "https://github.com/zhixiangli"
+            }
+          }
+        ]
+      }
+    </script>
+
+    <link rel="stylesheet" href="./styles.css" />
+    <script
+      defer
+      src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/ort.wasm.min.js"
+      integrity="sha384-epp8GDQUoLKx5qHa6SoDHKv7fSHILsEYk4uEsHdPRBztXEIVWCe/lhhrQJUBMZcf"
+      crossorigin="anonymous"
+    ></script>
+    <script type="module" src="./app.js"></script>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="container header-inner">
+        <div class="brand">
+          <img class="brand-mark" src="./favicon.svg" alt="" width="34" height="34" />
+          <div>
+            <h1>digit-recognizer</h1>
+            <p class="subtitle">Live browser CNN probability &amp; Conv1&ndash;Conv4 feature-map visualizer</p>
+          </div>
+        </div>
+        <div class="header-actions">
+          <span id="status-banner" class="status-pill status-loading" role="status" aria-live="polite">
+            Loading model&hellip;
+          </span>
+          <a
+            class="repo-link"
+            href="https://github.com/zhixiangli/digit-recognizer"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="container workspace">
+      <aside class="left-rail" aria-label="Digit input and prediction">
+        <section class="card draw-card">
+          <div class="card-head">
+            <h2>Draw a Digit</h2>
+            <span class="meta-chip">0&ndash;9 &middot; single centered</span>
+          </div>
+
+          <div class="canvas-stage">
+            <canvas
+              id="draw-canvas"
+              width="280"
+              height="280"
+              aria-label="Drawing pad for handwritten digits 0 to 9"
+            ></canvas>
+            <div class="canvas-guide" aria-hidden="true"></div>
+            <div id="canvas-hint" class="canvas-hint" aria-hidden="true">
+              Draw here or pick a sample below
+            </div>
+          </div>
+
+          <div class="preset-row" aria-label="Sample digit strokes">
+            <span class="row-label">Samples</span>
+            <div class="preset-buttons">
+              <button type="button" class="chip-btn" data-preset="0">0</button>
+              <button type="button" class="chip-btn" data-preset="1">1</button>
+              <button type="button" class="chip-btn" data-preset="2">2</button>
+              <button type="button" class="chip-btn" data-preset="3">3</button>
+              <button type="button" class="chip-btn" data-preset="7">7</button>
+              <button type="button" class="chip-btn" data-preset="8">8</button>
+            </div>
+          </div>
+
+          <div class="controls-grid">
+            <label class="control-slider" for="brush-size">
+              <span>Brush <strong id="brush-value">22</strong> px</span>
+              <input id="brush-size" type="range" min="10" max="34" step="1" value="22" />
+            </label>
+            <label class="control-check" for="center-toggle">
+              <input id="center-toggle" type="checkbox" checked />
+              <span>MNIST center</span>
+            </label>
+          </div>
+
+          <div class="button-row">
+            <button id="undo-btn" type="button" class="btn btn-secondary" disabled>Undo</button>
+            <button id="clear-btn" type="button" class="btn btn-primary">Clear</button>
+          </div>
+
+          <div class="preview-strip">
+            <canvas
+              id="preview-canvas"
+              width="28"
+              height="28"
+              aria-label="Downsampled 28 by 28 model input preview"
+            ></canvas>
+            <div class="preview-copy">
+              <strong>28&times;28 Model Input</strong>
+              <span><code>float32</code> in <code>[0, 1]</code>, NCHW <code>(1, 1, 28, 28)</code></span>
+            </div>
+          </div>
+
+          <p id="model-notice" class="model-notice" hidden></p>
+        </section>
+
+        <section class="card pred-card">
+          <div class="card-head">
+            <h2>Prediction</h2>
+            <span id="latency-chip" class="meta-chip">&mdash; ms</span>
+          </div>
+
+          <div class="pred-hero">
+            <div id="pred-digit" class="pred-digit" aria-live="polite">&mdash;</div>
+            <div class="pred-detail">
+              <div id="pred-conf" class="pred-conf">Waiting for ink</div>
+              <div class="pred-sub">Top-1 softmax confidence across 10 classes</div>
+            </div>
+          </div>
+
+          <ol id="prob-bars" class="prob-list" aria-label="Class probabilities for digits 0 through 9"></ol>
+        </section>
+      </aside>
+
+      <section class="card fmap-card" aria-label="Convolutional feature maps">
+        <div class="fmap-header">
+          <div>
+            <h2>Conv1&ndash;Conv4 Feature Maps</h2>
+            <p class="card-sub">96 post-ReLU maps from the multi-output ONNX graph.</p>
+          </div>
+
+          <div class="fmap-controls">
+            <label class="select-wrap" for="cmap-select">
+              <span>Palette</span>
+              <select id="cmap-select">
+                <option value="inferno" selected>Inferno</option>
+                <option value="viridis">Viridis</option>
+                <option value="grayscale">Grayscale</option>
+              </select>
+            </label>
+            <label class="select-wrap" for="scale-select">
+              <span>Scale</span>
+              <select id="scale-select">
+                <option value="layer" selected>Per-layer</option>
+                <option value="channel">Per-channel</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="layer-tabs" role="tablist" aria-label="Filter convolutional layer">
+          <button type="button" class="tab-btn is-active" role="tab" aria-selected="true" data-layer="all">
+            All <span class="tab-count">96</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-layer="conv1">
+            Conv 1 <span class="tab-count">16</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-layer="conv2">
+            Conv 2 <span class="tab-count">16</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-layer="conv3">
+            Conv 3 <span class="tab-count">32</span>
+          </button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-layer="conv4">
+            Conv 4 <span class="tab-count">32</span>
+          </button>
+        </div>
+
+        <div id="probe-bar" class="probe-bar" aria-live="polite">
+          Hover or focus any feature-map tile to inspect activation min, mean, and max.
+        </div>
+
+        <div id="feature-maps" class="feature-maps"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <p>
+          <strong>DigitCNN</strong> (216,250 parameters, <code>cnn.py</code>) exported to single-file ONNX
+          (&le; 1 MiB) and executed 100% locally in your browser via WebAssembly (ONNX Runtime Web). No
+          drawings leave your device.
+        </p>
+        <p class="footer-links">
+          Code:
+          <a href="https://github.com/zhixiangli/digit-recognizer/blob/master/LICENSE" target="_blank" rel="noopener noreferrer">Apache-2.0</a>
+          &middot; MNIST dataset: Yann LeCun, Corinna Cortes &amp; Christopher J.C. Burges
+          (<a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0</a>)
+          &middot; <a href="./llms.txt">llms.txt</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
