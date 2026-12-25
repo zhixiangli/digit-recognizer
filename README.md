@@ -108,15 +108,6 @@ The table below matches `uv run digit-recognizer --help` (defined in [cnn.py](cn
 - **Augmentation:** `augment_batch` runs only when `model.training and model.augment` is true. It uses `torch.nn.functional.affine_grid` and `grid_sample` (`mode="bilinear"`, `padding_mode="zeros"`, `align_corners=False`) for random rotation (`±20°`), zoom (`0.8×` to `1.2×`), and translation (`±20%` of image extent).
 - **Training and seeding:** Trains with `CrossEntropyLoss` and `Adam`. `set_seed` seeds `random`, `numpy`, `torch.manual_seed`, and `torch.cuda.manual_seed_all`; the train/validation split uses `np.random.default_rng(seed)` and `DataLoader` shuffling uses `torch.Generator().manual_seed(seed)`.
 
-## Comparison
-
-| Project | License | Runtime / Packaging | Core Dependencies | Key Capabilities | Maintenance / Releases |
-| --- | --- | --- | --- | --- | --- |
-| `digit-recognizer` (this repo) | `Apache-2.0` (code; MNIST `CC BY-SA 3.0`) | Python 3.12+, `uv` lockfile (CPU-only PyTorch index on Linux/Windows) | `torch`, `numpy`, `pandas`, `matplotlib` (no `torchvision`) | Dual-mode CLI (`--dataset mnist` SHA-256 IDX loader or Kaggle CSV), pure-PyTorch affine augmentation, validation split, headless PNG plot, `state_dict` save, Kaggle submission CSV | Active (`1.0.0` in `pyproject.toml`; no tagged GitHub release yet) |
-| [`pytorch/examples`](https://github.com/pytorch/examples/tree/main/mnist) (`mnist`) | `BSD-3-Clause` | Python / PyTorch script (`pip`, no lockfile) | `torch`, `torchvision` | Official PyTorch reference using `torchvision.datasets.MNIST`, `Adadelta`, and `StepLR`; no Kaggle CSV loader or submission export | Maintained upstream (rolling `main`; no standalone per-example release) |
-| [`keras-io` Simple MNIST convnet](https://github.com/keras-team/keras-io/blob/master/examples/vision/mnist_convnet.py) | `Apache-2.0` | Python / Keras 3 script and notebook (TensorFlow, JAX, or PyTorch backend) | `keras`, `numpy`, plus chosen backend | Compact two-convolution tutorial using `keras.datasets.mnist` and `model.fit`; includes interactive `keras.io` walkthrough; no CLI or Kaggle CSV export | Maintained upstream (rolling `master`; no standalone per-example release) |
-| [Kaggle Digit Recognizer notebooks](https://www.kaggle.com/c/digit-recognizer/code) | `Apache-2.0` (Kaggle default for public notebooks) | Hosted Jupyter (Kaggle account required) | Varies (preinstalled Kaggle image) | Hosted datasets, optional accelerators, and direct competition submission; reproducibility outside Kaggle varies by notebook | Per-notebook (community-authored; no shared release) |
-
 ## Metrics
 
 Wave 1 ships the CPU PyTorch migration, CLI, and offline synthetic smoke tests (`tests/test_cnn.py`). No full-MNIST training benchmark has been run yet, and no accuracy figure is claimed here.
