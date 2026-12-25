@@ -5,14 +5,18 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "digit-recognizer"
 version = "1.0.0"
-description = "Use CNN to achieve 99% in digit recognizer"
+description = "Minimal PyTorch CNN for MNIST digit recognition via uv"
 requires-python = ">=3.12"
 dependencies = [
-    "keras>=3.0",
-    "tensorflow>=2.16",
-    "numpy>=1.26",
+    "torch>=2.5",
+    "numpy>=2.0",
     "pandas>=2.2",
     "matplotlib>=3.9",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0",
 ]
 
 [tool.setuptools]
@@ -20,3 +24,13 @@ py-modules = ["cnn"]
 
 [project.scripts]
 digit-recognizer = "cnn:main"
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[tool.uv.sources]
+torch = [
+    { index = "pytorch-cpu", marker = "sys_platform == 'linux' or sys_platform == 'win32'" },
+]

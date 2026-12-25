@@ -5,3 +5,11 @@ dist/
 build/
 .venv/
 .python-version
+.pytest_cache/
+*.csv
+*.zip
+*.keras
+*.h5
+*.pt
+*.onnx
+data/
