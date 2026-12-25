@@ -569,6 +569,7 @@ def _build_parser(
     parser.add_argument("--lr", type=float, default=1e-3, help="Adam learning rate.")
     parser.add_argument(
         "--val-split",
+        "--validation-split",
         type=float,
         default=0.1,
         help="Fraction of training data held out for validation in [0, 1).",

@@ -84,6 +84,11 @@ def test_parser_defaults() -> None:
     assert args.no_augment is False
 
 
+def test_validation_split_alias() -> None:
+    args = cnn.build_parser().parse_args(["--validation-split", "0.2"])
+    assert args.val_split == pytest.approx(0.2)
+
+
 def test_kaggle_csv_end_to_end_smoke(tmp_path: Path) -> None:
     rng = np.random.default_rng(42)
     train_pixels = rng.integers(0, 256, size=(12, 784), dtype=np.uint8)
@@ -315,6 +320,9 @@ def test_invalid_val_split_raises(bad_split: float) -> None:
 
     with pytest.raises((ValueError, SystemExit)):
         cnn.main(["--val-split", str(bad_split)])
+
+    with pytest.raises((ValueError, SystemExit)):
+        cnn.main(["--validation-split", str(bad_split)])
 
 
 def test_download_mnist_fallback_and_sha256(
